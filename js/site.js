@@ -60,7 +60,7 @@ if (look) {
 const view = $('#view');
 if (view) {
   const { views, layers } = data.model, level = $('#level'), boxes = $('.layers'), out = $('#levelOut'); let V = null, want = Object.keys(views)[0];
-  const open = starter(view, async wait => { const m = await import('./viewer.js'); V = await m.openViewer(view, { url: data.model.url, light: data.model.light, top: data.model.top, pipes: data.model.pipes, views, start: want, onProgress: p => { wait.textContent = p ? `Loading the model, ${Math.round(p * 100)}%` : 'Loading the model'; }, onView: sync }); $('.zoom', view).hidden = false; window.__viewer = V; return V; });
+  const open = starter(view, async wait => { const m = await import('./viewer.js'); V = await m.openViewer(view, { url: data.model.url, light: data.model.light, top: data.model.top, pipes: data.model.pipes, views, start: want, onProgress: p => { wait.textContent = p ? `Loading the model, ${Math.min(99, Math.round(p * 100))}%` : 'Loading the model'; }, onView: sync }); $('.zoom', view).hidden = false; window.__viewer = V; return V; });
   const tell = () => { const h = data.model.top * (1 - level.value / 100); out.textContent = level.value === '0' ? 'closed' : `cut ${h.toFixed(1)} m above ground`; };
   function sync(name, s) { $$('.presets button').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === name)); level.value = s.cut * 100; tell(); $$('input', boxes).forEach(i => { i.checked = s.layers[i.value] !== 'off'; }); }
   const show = n => { if (V) V.show(n); else { want = n; open().catch(() => {}); } }, free = () => $$('.presets button').forEach(b => b.setAttribute('aria-pressed', false));
@@ -79,7 +79,7 @@ if (three) {
   const M = data.models, all = $$('.view', three), tabs = $$('.which button', three), level = $('#level'), out = $('#levelOut'), V = {}, open = {}; let now = all[0].dataset.id;
   const tell = () => { out.textContent = level.value === '0' ? 'closed' : `cut ${(M[now].top * (1 - level.value / 100)).toFixed(1)} m above ground`; };
   all.forEach(b => { const id = b.dataset.id;
-    open[id] = starter(b, async wait => { const m = await import('./viewer.js'); V[id] = await m.openViewer(b, { ...M[id], start: 'cut', onProgress: p => { wait.textContent = p ? `Loading the model, ${Math.round(p * 100)}%` : 'Loading the model'; } }); $('.zoom', b).hidden = false; window.__viewers = V; return V[id]; });
+    open[id] = starter(b, async wait => { const m = await import('./viewer.js'); V[id] = await m.openViewer(b, { ...M[id], start: 'cut', onProgress: p => { wait.textContent = p ? `Loading the model, ${Math.min(99, Math.round(p * 100))}%` : 'Loading the model'; } }); $('.zoom', b).hidden = false; window.__viewers = V; return V[id]; });
     $('.zoom', b).addEventListener('click', e => { const z = e.target.dataset.z; if (z) V[id].zoom(+z); }); });
   tabs.forEach(t => t.addEventListener('click', () => { const live = !!V[now]; now = t.dataset.id; all.forEach(b => { b.hidden = b.dataset.id !== now; }); tabs.forEach(x => x.setAttribute('aria-pressed', x === t)); $('.more a', three).href = now + '.html#model'; level.value = (V[now]?.state.cut ?? M[now].views.cut.cut) * 100; tell(); if (live) open[now]().catch(() => {}); }));
   level.addEventListener('input', () => { tell(); const id = now, c = level.value / 100; V[id] ? V[id].setCut(c) : open[id]().then(v => v.setCut(level.value / 100)).catch(() => {}); });
